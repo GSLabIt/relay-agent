@@ -1,5 +1,12 @@
 <!-- markdownlint-disable MD024 MD041 -->
 
+## Unreleased
+
+### Fix
+
+- Istanze Odoo con `workers > 0`: nuova rotta Traefik `/longpolling` (o `/websocket`) verso la 8072, creata quando il control-plane passa `longpolling_path`. Senza, ogni long poll teneva occupato un worker HTTP per 50 secondi e le pagine restavano in caricamento.
+- Nomi dei router derivati (`saasbus-`, `saasxmlrpc-`, `saasredirect-N-`) che non possono coincidere con quello di un'altra istanza. I container esistenti li prendono alla ricreazione.
+
 ## v0.22.2 (2026-10-29)
 
 ### Fix

@@ -161,6 +161,7 @@ class InstanceCommands:
             cert_resolver=params.get("cert_resolver") or "letsencrypt",
             redirect_hostnames=params.get("redirect_hostnames"),
             block_xmlrpc=bool(params.get("block_xmlrpc")),
+            longpolling_path=params.get("longpolling_path"),
         )
 
         # 7. Build environment
@@ -471,6 +472,7 @@ class InstanceCommands:
         cert_resolver: str = "letsencrypt",
         redirect_hostnames: list[str] | None = None,
         block_xmlrpc: bool = False,
+        longpolling_path: str | None = None,
     ) -> dict:
         host = hostname or f"{slug}.{domain}"
         all_hosts = list(dict.fromkeys([host, *(extra_hostnames or [])]))
@@ -494,13 +496,38 @@ class InstanceCommands:
             "saas.instance": slug,
             "saas.managed": "true",
         }
+        if longpolling_path:
+            # workers > 0: Odoo serves the bus from its gevent process on 8072.
+            # Left on 8069, every long poll holds an HTTP worker for 50s.
+            if longpolling_path not in ("/longpolling", "/websocket"):
+                raise ValueError(
+                    f"Unexpected longpolling_path: {longpolling_path!r}"
+                )
+            # Own prefix, not a suffix: every tenant router starts with "saas-",
+            # so no slug can ever produce this name.
+            bus = f"saasbus-{slug}"
+            # With two services Traefik no longer links the router by itself.
+            labels[f"traefik.http.routers.{router}.service"] = router
+            labels[f"traefik.http.routers.{bus}.rule"] = (
+                f"({rule}) && PathPrefix(`{longpolling_path}`)"
+            )
+            labels[f"traefik.http.routers.{bus}.entrypoints"] = "websecure"
+            labels[f"traefik.http.routers.{bus}.tls"] = "true"
+            labels[f"traefik.http.routers.{bus}.tls.certresolver"] = (
+                cert_resolver
+            )
+            labels[f"traefik.http.routers.{bus}.priority"] = "10"
+            labels[f"traefik.http.routers.{bus}.service"] = bus
+            labels[f"traefik.http.services.{bus}.loadbalancer.server.port"] = (
+                "8072"
+            )
         if block_xmlrpc:
             # Per-instance opt-in from the control plane: 403 on /xmlrpc.
             # Middleware declared as a label (the agent's Traefik has no
             # file provider). A tunnel (token mode) can't be enforced here:
             # its ingress is managed in Cloudflare, not locally.
-            x_router = f"{router}-xmlrpc"
-            x_mw = f"{router}-block-all"
+            x_router = f"saasxmlrpc-{slug}"
+            x_mw = f"saasblock-{slug}"
             labels[f"traefik.http.routers.{x_router}.rule"] = (
                 f"({rule}) && PathPrefix(`/xmlrpc`)"
             )
@@ -525,7 +552,7 @@ class InstanceCommands:
         # the replacement scheme is always https — no use_tls branch
         # needed here unlike the local path.
         for i, redirect_host in enumerate(redirect_hostnames or []):
-            r_router = f"{router}-redirect-{i}"
+            r_router = f"saasredirect-{i}-{slug}"
             r_mw = f"{r_router}-mw"
             labels[f"traefik.http.routers.{r_router}.rule"] = (
                 f"Host(`{redirect_host}`)"
