@@ -1,6 +1,6 @@
 <!-- markdownlint-disable MD024 MD041 -->
 
-## Unreleased
+## v0.22.3 (2026-12-05)
 
 ### Fix
 
