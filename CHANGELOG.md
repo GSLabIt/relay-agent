@@ -1,6 +1,6 @@
 <!-- markdownlint-disable MD024 MD041 -->
 
-## Unreleased
+## v0.24.0 (2026-12-10)
 
 ### Feat
 
