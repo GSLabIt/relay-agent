@@ -187,7 +187,7 @@ class ContainerCommands:
             # Postgres tuning flags on berth_postgres (control-plane
             # services/postgres_tuning.py::get_applied_tuning_for_server).
             # Never contains secrets (env vars, e.g. POSTGRES_PASSWORD, are
-            # a separate Config.Env field, not included here).
+            # a separate Config.Env field, returned as "env" below).
             "cmd": config.get("Cmd") or [],
             # The resolved image ID the container is actually running
             # (top-level Docker attrs "Image", e.g. "sha256:..."), distinct
@@ -197,6 +197,9 @@ class ContainerCommands:
             # (control-plane) to detect a pending Postgres image update
             # without recreating anything.
             "image_id": attrs.get("Image"),
+            # For the control plane's update container, which copies the
+            # environment of a stopped tenant. Carries secrets: never log it.
+            "env": config.get("Env") or [],
         }
 
     def logs(self, params: dict) -> dict:

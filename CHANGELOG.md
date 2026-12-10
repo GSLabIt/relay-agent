@@ -1,5 +1,13 @@
 <!-- markdownlint-disable MD024 MD041 -->
 
+## Unreleased
+
+### Feat
+
+- `berth.instance.provision` accetta `start: false`: il container viene creato ma non avviato, così il piano di controllo può aggiornare i moduli a Odoo spento.
+- `docker.container.inspect` restituisce anche `env` (contiene segreti: non va mai registrato).
+- Il limite per comando passa da 30 minuti a 2 ore: un aggiornamento completo dei moduli può superare la mezz'ora.
+
 ## v0.23.0 (2026-12-10)
 
 ### Feat
