@@ -63,7 +63,7 @@ class InstanceCommands:
         slug_dir = self._data_root / slug
 
         # 1. Create required directories
-        for sub in ("filestore", "sessions", "addons", "conf"):
+        for sub in ("filestore", "sessions", "addons", "logs", "conf"):
             (slug_dir / sub).mkdir(parents=True, exist_ok=True)
         logger.info("Directories created for %s", slug)
 
@@ -143,6 +143,8 @@ class InstanceCommands:
                 "mode": "rw",
             },
             f"{host_base}/addons": {"bind": "/mnt/extra-addons", "mode": "rw"},
+            # persistent Odoo logs, written by the platform's logging hook
+            f"{host_base}/logs": {"bind": "/var/lib/odoo/logs", "mode": "rw"},
             f"{host_base}/conf/odoo.conf": {
                 "bind": config_container_path,
                 "mode": "ro",
@@ -332,7 +334,7 @@ class InstanceCommands:
     def _normalize_data_dir_perms(
         self, slug_dir: pathlib.Path, image: str
     ) -> None:
-        """chown filestore/sessions/addons to uid 1000 via a root container.
+        """chown filestore/sessions/addons/logs to uid 1000 via a root container.
 
         Mirrors what docker_manager.spawn_instance does on the local path
         (chown/chmod to the runtime uid). The agent runs as uid 1000 and
@@ -347,7 +349,7 @@ class InstanceCommands:
         """
         targets = [
             f"/data/{sub}"
-            for sub in ("filestore", "sessions", "addons")
+            for sub in ("filestore", "sessions", "addons", "logs")
             if (slug_dir / sub).exists()
         ]
         if not targets:
