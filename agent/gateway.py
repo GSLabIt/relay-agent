@@ -377,12 +377,13 @@ async def _dispatch_message(
         # The control plane sends a per-command timeout (AgentHttpProxy /
         # AgentConnection.send_command). Honour it when it exceeds the
         # session default — a fresh-server saas.instance.provision does a
-        # multi-GB image pull that never fits in 120s. Clamped to 30 min.
+        # multi-GB image pull that never fits in 120s. Clamped to 120 min (a full
+        # Odoo module upgrade can take that long).
         try:
             _req_t = float(message.get("timeout") or 0)
         except (TypeError, ValueError):
             _req_t = 0.0
-        effective_timeout = min(max(command_timeout, _req_t), 1800.0)
+        effective_timeout = min(max(command_timeout, _req_t), 7200.0)
         if params is None:
             params = {}
         elif not isinstance(params, dict):

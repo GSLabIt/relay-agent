@@ -273,7 +273,8 @@ class InstanceCommands:
             for n in (params.get("extra_networks") or [])
             if isinstance(n, str) and n.startswith("berth_t_")
         ]
-        if extra_networks:
+        start = params.get("start", True)
+        if extra_networks or not start:
             # Join the tenant's private database network before the first
             # start, so Odoo can resolve its Postgres at boot.
             run_kwargs.pop("detach")
@@ -281,7 +282,8 @@ class InstanceCommands:
             try:
                 for net in extra_networks:
                     self._docker.networks.get(net).connect(container)
-                container.start()
+                if start:
+                    container.start()
             except Exception:
                 container.remove(force=True)
                 raise
