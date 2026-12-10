@@ -1,5 +1,11 @@
 <!-- markdownlint-disable MD024 MD041 -->
 
+## Unreleased
+
+### Feat
+
+- `berth.instance.provision` monta la cartella `<tenant>/logs` su `/var/lib/odoo/logs`, così i log persistenti di Odoo sopravvivono alla ricreazione del container. I container esistenti la prendono alla ricreazione.
+
 ## v0.22.3 (2026-12-05)
 
 ### Fix
